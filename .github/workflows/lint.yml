@@ -23,9 +23,9 @@ jobs:
           cache: false  # golangci-lint has its own cache
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@v9
         with:
-          version: latest
+          version: v2.16  # v1 cannot load a module that targets Go 1.26
           args: --timeout=10m
 
   misspell:
