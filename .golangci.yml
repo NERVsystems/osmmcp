@@ -1,134 +1,154 @@
+version: "2"
+
 run:
-  timeout: 5m
   issues-exit-code: 1
   tests: true
-  build-tags: []
   modules-download-mode: readonly
   allow-parallel-runners: true
 
-linters-settings:
-  dupl:
-    threshold: 150
-  errcheck:
-    check-type-assertions: false
-    check-blank: false
-    exclude-functions:
-      - io.ReadAll
-      - (*github.com/hashicorp/golang-lru/v2.Cache).Get
-  exhaustive:
-    default-signifies-exhaustive: false
-  funlen:
-    lines: 150
-    statements: 80
-  gocognit:
-    min-complexity: 20
-  gocyclo:
-    min-complexity: 20
-  godox:
-    keywords:
-      - OPTIMIZE
-      - HACK
-  gofmt:
-    simplify: true
-  goimports:
-    local-prefixes: github.com/NERVsystems/osmmcp
-  govet:
-    settings:
-      printf:
-        funcs:
-          - (github.com/golangci/golangci-lint/pkg/logutils.Log).Infof
-          - (github.com/golangci/golangci-lint/pkg/logutils.Log).Warnf
-          - (github.com/golangci/golangci-lint/pkg/logutils.Log).Errorf
-          - (github.com/golangci/golangci-lint/pkg/logutils.Log).Fatalf
-  lll:
-    line-length: 140
-  misspell:
-    locale: US
-    ignore-words:
-      - neighbourhood   # OSM tag value
-      - theatre         # OSM tag value
-      - centre          # OSM tag value (sports_centre, arts_centre)
-      - storey          # OSM/British English for multi-story parking
-      - Amphitheatre    # Proper noun (Google's 1600 Amphitheatre Parkway)
-  nolintlint:
-    allow-unused: false
-    require-explanation: false
-    require-specific: false
-
 linters:
-  enable-all: false
-  disable-all: true
+  default: none
   enable:
     - bodyclose
     - dogsled
     - errcheck
     - exhaustive
-    - gofmt
-    - goimports
     - goprintffuncname
     - gosec
-    - gosimple
     - govet
     - ineffassign
     - misspell
     - nakedret
     - noctx
     - nolintlint
-    - staticcheck
-    - typecheck
+    - staticcheck # includes the checks gosimple ran under v1
     - unconvert
     - whitespace
+  settings:
+    dupl:
+      threshold: 150
+    errcheck:
+      check-type-assertions: false
+      check-blank: false
+      exclude-functions:
+        - io.ReadAll
+        - (*github.com/hashicorp/golang-lru/v2.Cache).Get
+    exhaustive:
+      default-signifies-exhaustive: false
+    funlen:
+      lines: 150
+      statements: 80
+    gocognit:
+      min-complexity: 20
+    gocyclo:
+      min-complexity: 20
+    godox:
+      keywords:
+        - OPTIMIZE
+        - HACK
+    govet:
+      settings:
+        printf:
+          funcs:
+            - (github.com/golangci/golangci-lint/pkg/logutils.Log).Infof
+            - (github.com/golangci/golangci-lint/pkg/logutils.Log).Warnf
+            - (github.com/golangci/golangci-lint/pkg/logutils.Log).Errorf
+            - (github.com/golangci/golangci-lint/pkg/logutils.Log).Fatalf
+    lll:
+      line-length: 140
+    misspell:
+      locale: US
+      ignore-rules:
+        - neighbourhood   # OSM tag value
+        - theatre         # OSM tag value
+        - centre          # OSM tag value (sports_centre, arts_centre)
+        - storey          # OSM/British English for multi-story parking
+        - Amphitheatre    # Proper noun (Google's 1600 Amphitheatre Parkway)
+    nolintlint:
+      allow-unused: false
+      require-explanation: false
+      require-specific: false
+    staticcheck:
+      # v1 ran staticcheck (SA) and gosimple (S); stylecheck (ST) and
+      # quickfix (QF) were not enabled, so keep them off.
+      checks:
+        - all
+        - -ST*
+        - -QF*
+  exclusions:
+    generated: lax
+    # The default exclusions v1 applied.
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+    paths:
+      - vendor
+    rules:
+      # Exclude test files from certain linters
+      - path: _test\.go
+        linters:
+          - gocyclo
+          - errcheck
+          - dupl
+          - gosec
+          - funlen
+          - goconst
+          - bodyclose
+          - noctx
+      # Exclude G101 (hardcoded credentials) false positives for URL variables
+      - linters:
+          - gosec
+        text: "G101:"
+      # Exclude deprecated warnings (strings.Title, etc)
+      - linters:
+          - staticcheck
+        text: "SA1019:"
+      # Exclude context key type warnings
+      - linters:
+          - staticcheck
+        text: "SA1029:"
+      # Exclude unused code warnings - address separately
+      - linters:
+          - staticcheck
+        text: "U1000:"
+      # Exclude nil slice check warnings (gosimple under v1)
+      - linters:
+          - staticcheck
+        text: "S1009:"
+      # Exclude unnecessary fmt.Sprintf warnings (gosimple under v1)
+      - linters:
+          - staticcheck
+        text: "S1039:"
+      # Exclude possible nil dereference in tests
+      - path: _test\.go
+        linters:
+          - staticcheck
+        text: "SA5011"
+      # Exclude empty branch warnings - intentional for panic recovery patterns
+      - linters:
+          - staticcheck
+        text: "SA9003:"
+      - linters:
+          - lll
+        source: "^//go:generate "
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    gofmt:
+      simplify: true
+    goimports:
+      local-prefixes:
+        - github.com/NERVsystems/osmmcp
+  exclusions:
+    generated: lax
+    paths:
+      - vendor
 
 issues:
-  exclude-dirs:
-    - vendor
-  exclude-rules:
-    # Exclude test files from certain linters
-    - path: _test\.go
-      linters:
-        - gocyclo
-        - errcheck
-        - dupl
-        - gosec
-        - funlen
-        - goconst
-        - bodyclose
-        - noctx
-    # Exclude G101 (hardcoded credentials) false positives for URL variables
-    - linters:
-        - gosec
-      text: "G101:"
-    # Exclude deprecated warnings (strings.Title, etc)
-    - linters:
-        - staticcheck
-      text: "SA1019:"
-    # Exclude context key type warnings
-    - linters:
-        - staticcheck
-      text: "SA1029:"
-    # Exclude unused code warnings - address separately
-    - linters:
-        - staticcheck
-      text: "U1000:"
-    # Exclude nil slice check warnings (gosimple)
-    - linters:
-        - gosimple
-      text: "S1009:"
-    # Exclude unnecessary fmt.Sprintf warnings (gosimple)
-    - linters:
-        - gosimple
-      text: "S1039:"
-    # Exclude possible nil dereference in tests
-    - path: _test\.go
-      linters:
-        - staticcheck
-      text: "SA5011"
-    # Exclude empty branch warnings - intentional for panic recovery patterns
-    - linters:
-        - staticcheck
-      text: "SA9003:"
-    - linters:
-        - lll
-      source: "^//go:generate "
   max-issues-per-linter: 0
   max-same-issues: 0
