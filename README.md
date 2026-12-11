@@ -214,7 +214,7 @@ If you prefer to build from source:
 
 ### Requirements
 
-- Go 1.24 or higher
+- Go 1.26 or higher
 - OpenStreetMap API access (no API key required, but rate limits apply)
 
 ### Building the server
